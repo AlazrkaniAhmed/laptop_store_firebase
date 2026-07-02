@@ -1,51 +1,65 @@
 import 'package:flutter/material.dart';
-import '../models/laptop.dart';
+import 'package:provider/provider.dart';
+import 'shop_provider.dart';
+import 'details_screen.dart';
 import 'cart_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  final List<Laptop> laptops = [
-    Laptop(name: "MacBook Pro", description: "معالج M3", price: 7999),
-    Laptop(name: "Dell XPS", description: "شاشة 4K", price: 6500),
-    Laptop(name: "HP Spectre", description: "نحيف جداً", price: 5400),
-  ];
-
-  static List<Laptop> cartItems = [];
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final shop = Provider.of<ShopProvider>(context);
+
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        title: Text("متجر اللابتوبات", style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.blueAccent,
+        title: const Text("Laptop World"),
         actions: [
           IconButton(
-            icon: Icon(Icons.shopping_cart),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => CartScreen(cartItems: cartItems))),
+            icon: const Icon(Icons.shopping_cart),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CartScreen())),
           )
         ],
       ),
-      body: ListView.builder(
-        itemCount: laptops.length,
-        itemBuilder: (context, index) {
-          return Card(
-            margin: EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: ListTile(
-              leading: CircleAvatar(backgroundColor: Colors.blue.shade100, child: Icon(Icons.laptop, color: Colors.blueAccent)),
-              title: Text(laptops[index].name, style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text("${laptops[index].price} ر.س"),
-              trailing: IconButton(
-                icon: Icon(Icons.add_circle, color: Colors.blueAccent),
-                onPressed: () {
-                  cartItems.add(laptops[index]);
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("تم إضافة ${laptops[index].name} للسلة")));
-                },
-              ),
+      body: shop.isLoading 
+          ? const Center(child: CircularProgressIndicator()) 
+          : ListView.builder(
+              itemCount: shop.laptops.length,
+              itemBuilder: (context, index) {
+                final laptop = shop.laptops[index];
+                bool isFav = shop.favoriteItems.any((item) => item.name == laptop.name);
+
+                return ListTile(
+                  onTap: () async {
+                    // Exercise 02: تمرير البيانات واستقبال النتيجة
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => DetailsScreen(laptop: laptop)),
+                    );
+                    if (result != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+                    }
+                  },
+                  leading: const Icon(Icons.laptop_mac),
+                  title: Text(laptop.name),
+                  subtitle: Text("${laptop.price} ر.س"),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: Icon(isFav ? Icons.favorite : Icons.favorite_border, color: Colors.red),
+                        onPressed: () => shop.toggleFavorite(laptop),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add_shopping_cart),
+                        onPressed: () => shop.addToCart(laptop),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }
